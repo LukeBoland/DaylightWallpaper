@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10151b">
+  <title>Wallpaper settings — Daylight</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #f7f8fa;
+      background: #10151b;
+      --panel: rgba(25, 32, 40, .9);
+      --line: rgba(255, 255, 255, .15);
+      --muted: #aab4bf;
+      --accent: #e6bd77;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 82% 0, rgba(97, 122, 141, .23), transparent 42%),
+        #10151b;
+    }
+
+    button, select, input { font: inherit; }
+    .page { width: min(720px, calc(100% - 40px)); margin: 0 auto; padding: 48px 0 64px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 30px; }
+    a { color: #f4d49a; text-underline-offset: 3px; }
+    h1 { margin: 0; font-size: clamp(32px, 5vw, 46px); font-weight: 560; letter-spacing: -.045em; }
+    .intro { margin: 10px 0 28px; color: var(--muted); line-height: 1.55; }
+    form { display: grid; gap: 16px; }
+    .card { padding: 22px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); }
+    .card h2 { margin: 0 0 16px; font-size: 15px; font-weight: 650; }
+    .field-label { display: block; margin-bottom: 8px; color: #d3dae0; font-size: 13px; font-weight: 600; }
+    select, input[type="text"], input[type="number"] {
+      width: 100%;
+      min-height: 44px;
+      padding: 9px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #141b22;
+      color: #fff;
+    }
+    select option { background: #f7f8fa; color: #15191e; }
+    .hint { margin: 9px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .image-source-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
+    .language-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 14px; }
+    .feed-subscriptions { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .feed-subscriptions h3 { margin: 0 0 8px; font-size: 13px; }
+    .feed-subscriptions p { margin: 0 0 10px; }
+    .feed-subscriptions ul { display: grid; gap: 6px; margin: 0; padding-left: 20px; color: #e6e9ec; font-size: 13px; }
+    .language-option { display: flex; align-items: center; gap: 8px; min-height: 30px; color: #e6e9ec; font-size: 13px; cursor: pointer; }
+    input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+    .weather-toggle { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; font-size: 13px; cursor: pointer; }
+    .coordinate-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+    .button-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 15px; }
+    button {
+      min-height: 42px;
+      padding: 0 15px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .07);
+      color: #fff;
+      cursor: pointer;
+    }
+    button:hover { background: rgba(255, 255, 255, .14); }
+    button.primary { border-color: transparent; background: var(--accent); color: #1d1b17; font-weight: 700; }
+    button.primary:hover { background: #f0cd8b; }
+    button:disabled { cursor: wait; opacity: .65; }
+    input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+    .footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; }
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      clip-path: inset(50%);
+      border: 0;
+    }
+    #feedbackDialog {
+      width: min(520px, calc(100% - 40px));
+      padding: 30px 36px;
+      border: 1px solid rgba(255, 255, 255, .22);
+      border-radius: 20px;
+      background: #202a34;
+      color: #fff;
+      text-align: center;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, .48);
+    }
+    #feedbackDialog::backdrop { background: rgba(3, 7, 11, .72); backdrop-filter: blur(5px); }
+    #feedbackMessage { margin: 0; font-size: clamp(22px, 3vw, 30px); font-weight: 650; line-height: 1.3; }
+    #feedbackDialog[data-error="true"] { border-color: rgba(255, 182, 168, .55); }
+    #feedbackDialog[data-error="true"] #feedbackMessage { color: #ffb6a8; }
+    #status[data-error="true"] { color: #ffb6a8; }
+    .small-link { font-size: 12px; }
+
+    @media (max-width: 560px) {
+      .page { width: min(100% - 28px, 720px); padding-top: 26px; }
+      .card { padding: 18px; }
+      .language-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      header { margin-bottom: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <a class="small-link" href="/">Back to wallpaper</a>
+    </header>
+    <h1>Wallpaper settings</h1>
+    <p class="intro">Choose what appears on your desktop. Saved changes are picked up automatically by the wallpaper.</p>
+
+    <form id="settingsForm">
+      <section class="card">
+        <h2>Image of the day</h2>
+        <fieldset style="border:0;margin:0;padding:0">
+          <legend class="field-label">Choose one or more sources to rotate through</legend>
+          <label class="language-option"><input type="checkbox" id="selectAllImageSources"> Select all sources</label>
+          <div class="image-source-grid">
+            <label class="language-option"><input type="checkbox" name="imageSource" value="wikimedia"> Wikimedia Commons — Featured Picture</label>
+            <label class="language-option"><input type="checkbox" name="imageSource" value="nasa"> NASA — Astronomy Picture</label>
+            <label class="language-option"><input type="checkbox" name="imageSource" value="bing"> Bing — Image of the Day</label>
+            <label class="language-option"><input type="checkbox" name="imageSource" value="flickr"> Flickr — Public Photos</label>
+            <label class="language-option"><input type="checkbox" name="imageSource" value="xkcd"> xkcd — Comic of the Day</label>
+            <label class="language-option"><input type="checkbox" name="imageSource" value="picsum"> Picsum — Daily Photo</label>
+          </div>
+        </fieldset>
+        <p class="hint">The wallpaper rotates through your selected sources on each refresh. A best-effort filter checks feed labels and metadata; it cannot detect explicit content in the image itself. Picsum provides no content metadata and is skipped.</p>
+      </section>
+
+      <section class="card">
+        <h2>News feeds and languages</h2>
+        <fieldset style="border:0;margin:0 0 18px;padding:0">
+          <legend class="field-label">Choose one or more news feeds</legend>
+          <div class="language-grid">
+            <label class="language-option"><input type="checkbox" name="newsTopic" value="world"> World news</label>
+            <label class="language-option"><input type="checkbox" name="newsTopic" value="technology"> Technology news</label>
+            <label class="language-option"><input type="checkbox" name="newsTopic" value="australia"> Australian news</label>
+            <label class="language-option"><input type="checkbox" name="newsTopic" value="business"> Business news</label>
+            <label class="language-option"><input type="checkbox" name="newsTopic" value="science"> Science news</label>
+            <label class="language-option"><input type="checkbox" name="newsTopic" value="sports"> Sports news</label>
+            <label class="language-option"><input type="checkbox" name="newsTopic" value="entertainment"> Entertainment news</label>
+            <label class="language-option"><input type="checkbox" name="newsTopic" value="health"> Health news</label>
+            <label class="language-option"><input type="checkbox" name="newsTopic" value="gaming"> Gaming news</label>
+            <label class="language-option"><input type="checkbox" name="newsTopic" value="humble_bundle"> New Humble Bundles</label>
+            <label class="language-option"><input type="checkbox" name="newsTopic" value="free_games"> Free PC games</label>
+          </div>
+        </fieldset>
+        <fieldset style="border:0;margin:0;padding:0">
+          <legend class="field-label">Show headlines in at least one language</legend>
+          <div class="language-grid">
+            <label class="language-option"><input type="checkbox" name="newsLanguage" value="English"> English</label>
+            <label class="language-option"><input type="checkbox" name="newsLanguage" value="Spanish"> Spanish</label>
+            <label class="language-option"><input type="checkbox" name="newsLanguage" value="French"> French</label>
+            <label class="language-option"><input type="checkbox" name="newsLanguage" value="German"> German</label>
+            <label class="language-option"><input type="checkbox" name="newsLanguage" value="Italian"> Italian</label>
+            <label class="language-option"><input type="checkbox" name="newsLanguage" value="Portuguese"> Portuguese</label>
+            <label class="language-option"><input type="checkbox" name="newsLanguage" value="Japanese"> Japanese</label>
+            <label class="language-option"><input type="checkbox" name="newsLanguage" value="Chinese"> Chinese</label>
+            <label class="language-option"><input type="checkbox" name="newsLanguage" value="Arabic"> Arabic</label>
+            <label class="language-option"><input type="checkbox" name="newsLanguage" value="Russian"> Russian</label>
+            <label class="language-option"><input type="checkbox" name="newsLanguage" value="Hindi"> Hindi</label>
+            <label class="language-option"><input type="checkbox" name="newsLanguage" value="Dutch"> Dutch</label>
+          </div>
+        </fieldset>
+        <div class="feed-subscriptions" id="newsFeedSubscriptions" aria-live="polite"></div>
+      </section>
+
+      <section class="card">
+        <h2>Local server</h2>
+        <label class="field-label" for="serverPort">TCP port</label>
+        <input id="serverPort" type="number" min="1024" max="65535" step="1" required>
+        <p class="hint">Use a port from 1024 to 65535. Changing the port restarts the server. Update the HTML Wallpaper URL in Plasma to match the new port.</p>
+        <div class="button-row">
+          <button type="button" id="saveServerPort">Save port and restart server</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Local weather</h2>
+        <label class="weather-toggle"><input type="checkbox" id="weatherEnabled"> Show local weather</label>
+        <label class="field-label" for="locationLabel">Location name (optional)</label>
+        <input id="locationLabel" type="text" maxlength="80" placeholder="e.g. Melbourne">
+        <div class="coordinate-grid">
+          <div>
+            <label class="field-label" for="latitude">Latitude</label>
+            <input id="latitude" type="number" min="-90" max="90" step="any" placeholder="-90 to 90">
+          </div>
+          <div>
+            <label class="field-label" for="longitude">Longitude</label>
+            <input id="longitude" type="number" min="-180" max="180" step="any" placeholder="-180 to 180">
+          </div>
+        </div>
+        <div class="button-row">
+          <button type="button" id="detectLocation">Use this browser's location</button>
+        </div>
+        <p class="hint">Location is stored on this computer and used only to fetch weather. You can also enter coordinates manually.</p>
+      </section>
+
+      <div class="footer">
+        <span id="status" class="visually-hidden" role="status" aria-live="polite"></span>
+        <div class="button-row" style="margin:0">
+          <button type="button" id="refreshNow">Refresh wallpaper now</button>
+          <button class="primary" type="submit" id="saveButton">Save settings</button>
+        </div>
+      </div>
+    </form>
+  </main>
+  <dialog id="feedbackDialog" aria-labelledby="feedbackMessage">
+    <p id="feedbackMessage"></p>
+  </dialog>
+  <script>
+    const form = document.querySelector("#settingsForm");
+    const status = document.querySelector("#status");
+    const feedbackDialog = document.querySelector("#feedbackDialog");
+    const feedbackMessage = document.querySelector("#feedbackMessage");
+    const saveButton = document.querySelector("#saveButton");
+    const saveServerPortButton = document.querySelector("#saveServerPort");
+    const imageSourceInputs = [...document.querySelectorAll('input[name="imageSource"]')];
+    const newsTopicInputs = [...document.querySelectorAll('input[name="newsTopic"]')];
+    const languageInputs = [...document.querySelectorAll('input[name="newsLanguage"]')];
+    const newsTopicLabels = Object.fromEntries(newsTopicInputs.map((input) => [
+      input.value,
+      input.closest("label").textContent.trim()
+    ]));
+    let feedbackTimer;
+
+    function feedLink(path, label) {
+      const link = document.createElement("a");
+      link.href = path;
+      link.textContent = label;
+      link.target = "_blank";
+      link.rel = "noopener";
+      return link;
+    }
+
+    function renderNewsFeedLinks() {
+      const container = document.querySelector("#newsFeedSubscriptions");
+      const selectedTopics = newsTopicInputs.filter((input) => input.checked).map((input) => input.value);
+      const heading = document.createElement("h3");
+      heading.textContent = "RSS and Atom subscriptions";
+      const hint = document.createElement("p");
+      hint.className = "hint";
+      hint.textContent = "Subscribe to all selected topics or an individual feed. Feeds update automatically about every 15 minutes while Daylight is running. Save settings to apply topic changes.";
+      const allFeeds = document.createElement("p");
+      allFeeds.append("All selected topics: ", feedLink("/feeds/rss.xml", "RSS"), " · ", feedLink("/feeds/atom.xml", "Atom"));
+      const list = document.createElement("ul");
+      selectedTopics.forEach((topic) => {
+        const item = document.createElement("li");
+        item.append(
+          `${newsTopicLabels[topic]}: `,
+          feedLink(`/feeds/${topic}.rss`, "RSS"),
+          " · ",
+          feedLink(`/feeds/${topic}.atom`, "Atom")
+        );
+        list.append(item);
+      });
+      container.replaceChildren(heading, hint, allFeeds, list);
+    }
+
+    function showStatus(message, isError = false) {
+      status.textContent = message;
+      status.dataset.error = String(isError);
+      feedbackMessage.textContent = message;
+      feedbackDialog.dataset.error = String(isError);
+      if (!feedbackDialog.open) feedbackDialog.showModal();
+      clearTimeout(feedbackTimer);
+      feedbackTimer = setTimeout(() => feedbackDialog.close(), 2000);
+    }
+
+    feedbackDialog.addEventListener("close", () => clearTimeout(feedbackTimer));
+
+    function fillForm(settings) {
+      const selectedSources = settings.imageSources || (
+        settings.imageSource === "rotate"
+          ? imageSourceInputs.map((input) => input.value)
+          : [settings.imageSource]
+      );
+      imageSourceInputs.forEach((input) => {
+        input.checked = selectedSources.includes(input.value);
+      });
+      document.querySelector("#selectAllImageSources").checked =
+        imageSourceInputs.every((input) => input.checked);
+      newsTopicInputs.forEach((input) => {
+        input.checked = (settings.newsTopics || ["world"]).includes(input.value);
+      });
+      renderNewsFeedLinks();
+      languageInputs.forEach((input) => {
+        input.checked = settings.newsLanguages.includes(input.value);
+      });
+      document.querySelector("#weatherEnabled").checked = settings.weather.enabled;
+      document.querySelector("#locationLabel").value = settings.weather.label || "";
+      document.querySelector("#latitude").value = settings.weather.latitude ?? "";
+      document.querySelector("#longitude").value = settings.weather.longitude ?? "";
+      document.querySelector("#serverPort").value = settings.port || 8080;
+    }
+
+    async function readSettings() {
+      const response = await fetch("/api/settings", { cache: "no-store" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not load settings.");
+      return result;
+    }
+
+    async function saveSettings(event) {
+      event?.preventDefault();
+      const imageSources = imageSourceInputs.filter((input) => input.checked).map((input) => input.value);
+      if (imageSources.length === 0) {
+        showStatus("Select at least one image source.", true);
+        return;
+      }
+      const newsTopics = newsTopicInputs.filter((input) => input.checked).map((input) => input.value);
+      if (newsTopics.length === 0) {
+        showStatus("Select at least one news feed.", true);
+        return;
+      }
+      const newsLanguages = languageInputs.filter((input) => input.checked).map((input) => input.value);
+      if (newsLanguages.length === 0) {
+        showStatus("Select at least one news language.", true);
+        return;
+      }
+
+      const weather = {
+        enabled: document.querySelector("#weatherEnabled").checked,
+        label: document.querySelector("#locationLabel").value.trim(),
+        latitude: document.querySelector("#latitude").value === "" ? null : Number(document.querySelector("#latitude").value),
+        longitude: document.querySelector("#longitude").value === "" ? null : Number(document.querySelector("#longitude").value)
+      };
+      if ((weather.latitude === null) !== (weather.longitude === null)) {
+        showStatus("Enter both latitude and longitude.", true);
+        return;
+      }
+      if (weather.enabled && weather.latitude === null) {
+        showStatus("Choose a location or enter its coordinates to enable weather.", true);
+        return;
+      }
+
+      saveButton.disabled = true;
+      showStatus("Saving…");
+      try {
+        const response = await fetch("/api/settings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            imageSources,
+            newsTopics,
+            newsLanguages,
+            weather
+          })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Could not save settings.");
+        fillForm(result);
+        showStatus("Saved. The wallpaper will update shortly.");
+      } catch (error) {
+        showStatus(error.message, true);
+      } finally {
+        saveButton.disabled = false;
+      }
+    }
+
+    form.addEventListener("submit", saveSettings);
+    newsTopicInputs.forEach((input) => input.addEventListener("change", renderNewsFeedLinks));
+    document.querySelector("#selectAllImageSources").addEventListener("change", (event) => {
+      imageSourceInputs.forEach((input) => {
+        input.checked = event.currentTarget.checked;
+      });
+    });
+    imageSourceInputs.forEach((input) => {
+      input.addEventListener("change", () => {
+        document.querySelector("#selectAllImageSources").checked =
+          imageSourceInputs.every((source) => source.checked);
+      });
+    });
+    document.querySelector("#detectLocation").addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        showStatus("Location is not supported by this browser.", true);
+        return;
+      }
+      showStatus("Waiting for location permission…");
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          document.querySelector("#latitude").value = position.coords.latitude.toFixed(5);
+          document.querySelector("#longitude").value = position.coords.longitude.toFixed(5);
+          document.querySelector("#weatherEnabled").checked = true;
+          showStatus("Location set. Save settings to apply it.");
+        },
+        (error) => {
+          const messages = {
+            1: "Location permission was denied. Allow it in your browser settings or enter coordinates.",
+            2: "Your location could not be determined. Try entering coordinates manually.",
+            3: "Location lookup timed out. Please try again."
+          };
+          showStatus(messages[error.code] || "Could not get your location.", true);
+        },
+        { enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 }
+      );
+    });
+    document.querySelector("#refreshNow").addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      showStatus("Refreshing wallpaper…");
+      try {
+        const response = await fetch("/api/refresh", { method: "POST" });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Could not refresh the wallpaper.");
+        showStatus("Refresh requested.");
+      } catch (error) {
+        showStatus(error.message, true);
+      } finally {
+        button.disabled = false;
+      }
+    });
+    saveServerPortButton.addEventListener("click", async () => {
+      const portInput = document.querySelector("#serverPort");
+      const port = Number(portInput.value);
+      if (!portInput.reportValidity() || !Number.isInteger(port) || port < 1024 || port > 65535) {
+        showStatus("Enter a whole TCP port between 1024 and 65535.", true);
+        return;
+      }
+
+      saveServerPortButton.disabled = true;
+      showStatus("Updating server port…");
+      try {
+        const response = await fetch("/api/server-config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ port })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Could not update the server port.");
+        if (!result.restartRequired) {
+          showStatus(`The server is already using port ${result.port}.`);
+          return;
+        }
+
+        const target = new URL(window.location.href);
+        target.port = String(result.port);
+        target.pathname = "/settings.html";
+        target.search = "";
+        target.hash = "";
+        showStatus(`Restarting on port ${result.port}…`);
+        for (let attempt = 0; attempt < 40; attempt++) {
+          await new Promise((resolve) => setTimeout(resolve, 500));
+          try {
+            await fetch(`${target.origin}/api/settings`, { mode: "no-cors", cache: "no-store" });
+            window.location.assign(target.href);
+            return;
+          } catch {
+            continue;
+          }
+        }
+        throw new Error(`The server did not respond on port ${result.port}. Check the service status and reopen ${target.href}`);
+      } catch (error) {
+        showStatus(error.message, true);
+        saveServerPortButton.disabled = false;
+      }
+    });
+
+    readSettings()
+      .then(fillForm)
+      .catch((error) => showStatus(`${error.message} Make sure the local Daylight server is running.`, true));
+  </script>
+</body>
+</html>

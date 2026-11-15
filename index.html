@@ -1,0 +1,950 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10151b">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>Daylight — Desktop Wallpaper</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --glass: rgba(15, 20, 25, .48);
+      --line: rgba(255, 255, 255, .17);
+      --muted: rgba(255, 255, 255, .72);
+    }
+
+    * { box-sizing: border-box; }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      clip-path: inset(50%);
+    }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      overflow: hidden;
+      background: #10151b;
+      color: #fff;
+    }
+
+    button, select { font: inherit; }
+
+    .wallpaper {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(155deg, #15283b 0%, #4a6171 35%, #bd9279 61%, #263849 100%);
+      isolation: isolate;
+    }
+
+    .wallpaper::before,
+    .wallpaper::after {
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      content: "";
+      pointer-events: none;
+    }
+
+    .wallpaper::before {
+      background: linear-gradient(180deg, rgba(7, 11, 16, .55), transparent 28%, transparent 52%, rgba(7, 11, 16, .76));
+    }
+
+    .wallpaper::after {
+      background: linear-gradient(90deg, rgba(7, 11, 16, .2), transparent 60%);
+    }
+
+    .wallpaper-image {
+      position: absolute;
+      z-index: -2;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity .65s ease;
+    }
+
+    .wallpaper-image.is-ready { opacity: 1; }
+    .wallpaper-image.is-comic { object-fit: contain; background: #111820; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 20px;
+      padding: 28px clamp(20px, 5vw, 76px);
+    }
+
+    .clock {
+      min-width: 180px;
+      padding: 12px 16px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--glass);
+      text-align: right;
+      backdrop-filter: blur(14px);
+    }
+
+    .clock-time {
+      display: block;
+      font-size: 42px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 550;
+      letter-spacing: .02em;
+      line-height: 1;
+    }
+
+    .clock-date { display: block; margin-top: 8px; color: var(--muted); font-size: 15px; }
+
+    .content {
+      position: absolute;
+      right: clamp(20px, 8vw, 126px);
+      bottom: 155px;
+      left: clamp(20px, 8vw, 126px);
+      max-width: 730px;
+      max-height: calc(100vh - 300px);
+      overflow: hidden;
+      --content-scale: 1;
+      transition: opacity .45s ease;
+      text-shadow: 0 2px 22px rgba(0, 0, 0, .35);
+    }
+
+    .wallpaper.is-changing .wallpaper-image.is-ready,
+    .wallpaper.is-changing .content { opacity: 0; }
+
+    .eyebrow {
+      margin: 0 0 calc(12px * var(--content-scale));
+      color: rgba(255, 255, 255, .82);
+      font-size: max(7px, calc(12px * var(--content-scale)));
+      font-weight: 650;
+      letter-spacing: .17em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: max(12px, min(72px, calc(max(34px, 5.2vw) * var(--content-scale))));
+      font-weight: 550;
+      letter-spacing: -.045em;
+      line-height: max(.9, calc(1.04 * var(--content-scale)));
+    }
+
+    .description {
+      max-width: 650px;
+      margin: calc(18px * var(--content-scale)) 0 0;
+      color: var(--muted);
+      font-size: max(6px, calc(clamp(14px, 1.35vw, 17px) * var(--content-scale)));
+      line-height: max(.9, calc(1.6 * var(--content-scale)));
+    }
+
+    .credit {
+      margin-top: calc(20px * var(--content-scale));
+      color: rgba(255, 255, 255, .82);
+      font-size: max(7px, calc(12px * var(--content-scale)));
+      line-height: max(.9, calc(1.2 * var(--content-scale)));
+    }
+
+    .credit a, .image-link { color: inherit; text-decoration-color: rgba(255,255,255,.55); }
+
+    .bottom-bar {
+      position: absolute;
+      right: clamp(20px, 5vw, 76px);
+      bottom: 0;
+      left: clamp(20px, 5vw, 76px);
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
+      gap: 14px;
+    }
+
+    .panel {
+      min-width: 0;
+      min-height: 131px;
+      padding: 15px 19px;
+      border: 1px solid var(--line);
+      border-radius: 16px 16px 0 0;
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+    }
+
+    .panel-label {
+      display: block;
+      margin-bottom: 8px;
+      color: rgba(255, 255, 255, .67);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    .weather-panel .panel-label { white-space: nowrap; }
+
+    .weather-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .weather-reading {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .weather-icon { font-size: 26px; }
+    .temperature { font-size: 25px; font-weight: 550; letter-spacing: -.04em; }
+    .weather-detail { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+    .weather-reading > div { flex: none; }
+    .weather-panel .weather-detail { overflow: visible; white-space: nowrap; }
+    .weather-panel #weatherLocation { white-space: nowrap; }
+
+    .news-panel { position: relative; display: flex; flex-direction: column; justify-content: flex-start; }
+    .ticker-window {
+      margin-top: 8px;
+      overflow: hidden;
+      transition: opacity .4s ease;
+    }
+
+    .ticker-window.is-transitioning { opacity: 0; }
+
+    .ticker-track {
+      display: flex;
+      width: max-content;
+      animation: ticker 36s linear 1 forwards;
+    }
+
+    .news-panel:hover .ticker-track,
+    .news-panel:focus-within .ticker-track { animation-play-state: paused; }
+
+    .ticker-group { display: flex; align-items: center; }
+
+    .headline {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-right: 28px;
+      color: #fff;
+      font-size: 18px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .headline:hover { text-decoration: underline; }
+    .headline::before { width: 4px; height: 4px; border-radius: 50%; background: #e6bd77; content: ""; }
+    .new-headline-marker {
+      padding: 3px 6px;
+      border-radius: 999px;
+      background: #e6bd77;
+      color: #1d1b17;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .06em;
+    }
+    .news-status { color: var(--muted); font-size: 18px; }
+
+    @keyframes ticker {
+      0%, 11.11% { transform: translateX(0); }
+      88.89%, 100% { transform: translateX(calc(0px - var(--ticker-travel, 0px))); }
+    }
+
+    .toast {
+      position: fixed;
+      top: 82px;
+      left: 50%;
+      z-index: 3;
+      max-width: min(540px, calc(100vw - 32px));
+      padding: 12px 17px;
+      transform: translateX(-50%);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(15, 20, 25, .85);
+      color: #fff;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s ease;
+    }
+
+    .toast.is-visible { opacity: 1; }
+    .loading .wallpaper-image { opacity: .35; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wallpaper loading" id="wallpaper">
+    <img class="wallpaper-image" id="wallpaperImage" alt="">
+    <header class="topbar">
+      <div class="clock" aria-label="Local time and date">
+        <time class="clock-time" id="clockTime"></time>
+        <time class="clock-date" id="clockDate"></time>
+      </div>
+    </header>
+
+    <section class="content" aria-live="polite">
+      <p class="eyebrow" id="imageEyebrow">TODAY'S IMAGE</p>
+      <h1 id="imageTitle">A little perspective.</h1>
+      <p class="description" id="imageDescription">A fresh view for the day, from somewhere out there.</p>
+      <p class="credit" id="imageCredit"></p>
+    </section>
+
+    <section class="bottom-bar" aria-label="Live information">
+      <div class="panel weather-panel">
+        <span class="panel-label">Local weather</span>
+        <div class="weather-row">
+          <div class="weather-reading">
+            <span class="weather-icon" id="weatherIcon" aria-hidden="true">◌</span>
+            <div>
+              <div class="weather-detail" id="weatherStatus">Location is only used with your permission.</div>
+              <div class="weather-detail" id="weatherLocation"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="panel news-panel">
+        <span class="panel-label" id="newsPanelLabel">The latest · Global news</span>
+        <div class="ticker-window" id="newsTicker" aria-live="polite">
+          <div class="ticker-track">
+            <span class="news-status">Loading headlines…</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const $ = (selector) => document.querySelector(selector);
+    const imageEl = $("#wallpaperImage");
+    const wallpaper = $("#wallpaper");
+    const clockTime = $("#clockTime");
+    const clockDate = $("#clockDate");
+    const now = new Date();
+    const dateKey = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+      .map((part) => String(part).padStart(2, "0"))
+      .join("-");
+    const rotatingSources = ["wikimedia", "nasa", "bing", "flickr", "xkcd", "picsum"];
+    function dateKeyForOffset(offset) {
+      const date = new Date(now);
+      date.setDate(date.getDate() - offset);
+      return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+        .map((part) => String(part).padStart(2, "0"))
+        .join("-");
+    }
+
+    function nextImageRotation() {
+      try {
+        const rotation = Number(localStorage.getItem("daylightImageRotation") || 0);
+        const nextRotation = Number.isSafeInteger(rotation) && rotation >= 0 ? rotation : 0;
+        localStorage.setItem("daylightImageRotation", String((nextRotation + 1) % 365));
+        return nextRotation;
+      } catch {
+        return Math.floor(Date.now() / 1000) % 365;
+      }
+    }
+
+    const timeFormatter = new Intl.DateTimeFormat(undefined, {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit"
+    });
+    const dateFormatter = new Intl.DateTimeFormat(undefined, {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric"
+    });
+
+    function updateClock() {
+      const current = new Date();
+      clockTime.textContent = timeFormatter.format(current);
+      clockTime.dateTime = current.toISOString();
+      clockDate.textContent = dateFormatter.format(current);
+      clockDate.dateTime = current.toISOString().slice(0, 10);
+    }
+
+    window.addEventListener("resize", fitImageText);
+
+    let toastTimer;
+    let imageRequestId = 0;
+    let newsRequestId = 0;
+    let weatherRequestId = 0;
+    let tickerFeeds = [];
+    let activeTickerFeedIndex = 0;
+    let tickerArticles = [];
+    let pendingTickerFeeds = null;
+    let tickerRotations = 0;
+    let tickerRotationTimer;
+    let tickerTransitionTimer;
+    let tickerTransitioning = false;
+    const newHeadlineUntilRotation = new Map();
+    const newsTopicLabels = {
+      world: "Global news",
+      technology: "Tech news",
+      australia: "Australian news",
+      business: "Business news",
+      science: "Science news",
+      sports: "Sports news",
+      entertainment: "Entertainment news",
+      health: "Health news",
+      gaming: "Gaming news",
+      humble_bundle: "New Humble Bundles",
+      free_games: "Free PC games"
+    };
+    let settings = { imageSources: ["wikimedia"], newsLanguages: ["English"], newsTopics: ["world"], weather: { enabled: false } };
+    let settingsRefreshId = null;
+    let settingsPolling = false;
+
+    function showToast(message) {
+      const toast = $("#toast");
+      toast.textContent = message;
+      toast.classList.add("is-visible");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("is-visible"), 4200);
+    }
+
+    function fitImageText() {
+      const content = $(".content");
+      let scale = 1;
+      content.style.setProperty("--content-scale", scale);
+      for (let attempt = 0; attempt < 20 && content.scrollHeight > content.clientHeight; attempt++) {
+        scale = Math.max(0.01, scale * content.clientHeight / content.scrollHeight * 0.96);
+        content.style.setProperty("--content-scale", scale);
+      }
+    }
+
+    const nsfwMetadataPattern = /\b(?:nsfw|not safe for work|porn(?:ography)?|xxx|hentai|erotic|erotica|sexually explicit|sexual content|adult content|nude|nudity|naked|topless|lingerie|fetish|genitals?|nipples?|onlyfans|playboy)\b/i;
+
+    function rejectNsfwMetadata(source, ...values) {
+      if (values.some((value) => typeof value === "string" && nsfwMetadataPattern.test(value.replace(/<[^>]*>/g, " ")))) {
+        throw new Error(`${source} image was skipped by the content filter.`);
+      }
+    }
+
+    const descriptionFormattingTags = new Set(["B", "I", "U", "SMALL", "STRONG", "EM", "SUP", "SUB"]);
+    const ignoredDescriptionTags = new Set(["SCRIPT", "STYLE", "IFRAME", "OBJECT", "SVG", "MATH", "TEMPLATE"]);
+    const descriptionUrlPattern = /(?:https?:\/\/|www\.)[^\s<]+/gi;
+
+    function appendSafeDescriptionNode(sourceNode, target) {
+      if (sourceNode.nodeType === Node.TEXT_NODE) {
+        const text = sourceNode.textContent
+          .replace(/\[([^\]]+)\]\((?:https?:\/\/|www\.)[^)]+\)/gi, "$1")
+          .replace(descriptionUrlPattern, "");
+        target.append(document.createTextNode(text));
+        return;
+      }
+      if (sourceNode.nodeType !== Node.ELEMENT_NODE) return;
+
+      const tagName = sourceNode.tagName;
+      if (ignoredDescriptionTags.has(tagName)) return;
+      const parent = descriptionFormattingTags.has(tagName)
+        ? document.createElement(tagName.toLowerCase())
+        : target;
+      for (const child of sourceNode.childNodes) {
+        appendSafeDescriptionNode(child, parent);
+      }
+      if (parent !== target) target.append(parent);
+    }
+
+    function createImageDescription(description) {
+      const parsed = new DOMParser().parseFromString(description, "text/html");
+      const fragment = document.createDocumentFragment();
+      for (const child of parsed.body.childNodes) {
+        appendSafeDescriptionNode(child, fragment);
+      }
+      return fragment;
+    }
+
+    function setImage({ url, title, description = "", credit = "", link = "", comic = false, eyebrow = "TODAY'S IMAGE" }, requestId) {
+      if (requestId !== imageRequestId) return Promise.resolve();
+      if (!url) throw new Error("The image source did not return an image.");
+      wallpaper.classList.add("loading");
+      return new Promise((resolve, reject) => {
+        const candidate = new Image();
+        candidate.onload = async () => {
+          if (requestId !== imageRequestId) {
+            resolve();
+            return;
+          }
+          if (imageEl.classList.contains("is-ready")) {
+            wallpaper.classList.add("is-changing");
+            await new Promise((resolve) => setTimeout(resolve, 450));
+            if (requestId !== imageRequestId) {
+              resolve();
+              return;
+            }
+          }
+          imageEl.src = url;
+          imageEl.alt = title || "Image of the day";
+          imageEl.classList.toggle("is-comic", comic);
+          imageEl.classList.add("is-ready");
+          $("#imageTitle").textContent = title || "Today's image";
+          const descriptionElement = $("#imageDescription");
+          descriptionElement.replaceChildren(createImageDescription(description));
+          descriptionElement.hidden = !descriptionElement.textContent.trim();
+          $("#imageEyebrow").textContent = eyebrow;
+          $("#imageCredit").replaceChildren();
+          if (credit) {
+            if (link) {
+              const anchor = document.createElement("a");
+              anchor.href = link;
+              anchor.target = "_blank";
+              anchor.rel = "noopener noreferrer";
+              anchor.textContent = credit;
+              $("#imageCredit").append(anchor);
+            } else {
+              $("#imageCredit").textContent = credit;
+            }
+          }
+          $("#imageCredit").hidden = !credit;
+          fitImageText();
+          wallpaper.classList.remove("loading");
+          requestAnimationFrame(() => wallpaper.classList.remove("is-changing"));
+          resolve();
+        };
+        candidate.onerror = () => {
+          if (requestId !== imageRequestId) {
+            resolve();
+            return;
+          }
+          reject(new Error("This image could not be loaded. Try another source."));
+        };
+        candidate.src = url;
+      });
+    }
+
+    async function loadNasa(requestId, rotation) {
+      const response = await fetch(`/api/image-feed?source=nasa&rotation=${rotation}`);
+      if (!response.ok) throw new Error("NASA's image service is unavailable.");
+      const item = await response.json();
+      if (item.media_type !== "image") throw new Error("NASA's image of the day is a video. Try another source.");
+      rejectNsfwMetadata("NASA", item.title, item.explanation);
+      return setImage({
+        url: item.hdurl || item.url,
+        title: item.title,
+        description: item.explanation,
+        credit: item.copyright ? `Image: ${item.copyright}` : "NASA Astronomy Picture of the Day",
+        link: item.url
+      }, requestId);
+    }
+
+    async function loadWikimedia(requestId, rotation) {
+      const [year, month, day] = dateKeyForOffset(rotation).split("-");
+      const endpoint = `https://en.wikipedia.org/api/rest_v1/feed/featured/${year}/${month}/${day}`;
+      const response = await fetch(endpoint);
+      if (!response.ok) throw new Error("Wikimedia's featured picture is unavailable.");
+      const data = await response.json();
+      const picture = data?.image;
+      const image = picture?.image;
+      if (!image?.source) throw new Error("No featured picture was found for today.");
+      rejectNsfwMetadata("Wikimedia", picture.title, picture.description?.text);
+      const artist = picture.artist?.text;
+      const license = picture.license?.code?.toUpperCase();
+      return setImage({
+        url: picture.thumbnail?.source?.replace(/\/\d+px-/, "/1920px-") || image.source,
+        title: picture.description?.text || picture.title?.replace(/^File:/, "").replaceAll("_", " ") || "Wikimedia featured picture",
+        description: "Today's featured picture from Wikimedia Commons.",
+        credit: [artist && `Photo by ${artist}`, license].filter(Boolean).join(" · ") || "Wikimedia Commons",
+        link: picture.file_page || "https://commons.wikimedia.org/"
+      }, requestId);
+    }
+
+    async function loadBing(requestId, rotation) {
+      const response = await fetch(`/api/bing?rotation=${rotation}`);
+      if (!response.ok) throw new Error("Bing's image feed is unavailable.");
+      const data = await response.json();
+      const item = data.images?.[0];
+      if (!item) throw new Error("Bing did not return an image.");
+      rejectNsfwMetadata("Bing", item.title, item.copyright);
+      return setImage({
+        url: `https://www.bing.com${item.url}`,
+        title: item.title || "Bing image of the day",
+        description: item.copyright || "",
+        credit: "Bing image of the day",
+        link: `https://www.bing.com${item.url}`
+      }, requestId);
+    }
+
+    async function loadFlickr(requestId, rotation) {
+      const response = await fetch(`/api/image-feed?source=flickr&rotation=${rotation}`);
+      if (!response.ok) throw new Error("Flickr's public photo feed is unavailable.");
+      const data = await response.json();
+      const photos = data.items || [];
+      if (!photos.length) throw new Error("Flickr did not return any public photos.");
+      const photo = photos[rotation % photos.length];
+      rejectNsfwMetadata("Flickr", photo.title, photo.description, photo.tags);
+      const large = photo.media?.m?.replace("_m.", "_b.") || photo.media?.m;
+      return setImage({
+        url: large,
+        title: photo.title || "A moment from Flickr",
+        description: `Shared by ${photo.author?.replace(/^nobody@flickr\.com \("?(.*?)"?\)$/, "$1") || "a Flickr photographer"}.`,
+        credit: "View photo on Flickr",
+        link: photo.link
+      }, requestId);
+    }
+
+    async function loadXkcd(requestId, rotation) {
+      const response = await fetch(`/api/image-feed?source=xkcd&rotation=${rotation}`);
+      if (!response.ok) throw new Error("xkcd's comic feed is unavailable.");
+      const item = await response.json();
+      rejectNsfwMetadata("xkcd", item.safe_title, item.alt);
+      return setImage({
+        url: item.img,
+        title: item.safe_title || "xkcd",
+        description: item.alt || "",
+        credit: `xkcd #${item.num} · ${item.year}-${item.month}-${item.day}`,
+        link: `https://xkcd.com/${item.num}/`,
+        comic: true,
+        eyebrow: "TODAY'S COMIC"
+      }, requestId);
+    }
+
+    function loadPicsum(requestId, rotation) {
+      return Promise.reject(new Error("Picsum provides no content metadata, so its images are skipped by the content filter."));
+    }
+
+    const imageLoaders = { nasa: loadNasa, wikimedia: loadWikimedia, bing: loadBing, flickr: loadFlickr, xkcd: loadXkcd, picsum: loadPicsum };
+
+    async function loadImage() {
+      const requestId = ++imageRequestId;
+      const rotation = nextImageRotation();
+      const selectedSources = settings.imageSources?.length
+        ? rotatingSources.filter((source) => settings.imageSources.includes(source))
+        : [settings.imageSource === "rotate" ? rotatingSources[rotation % rotatingSources.length] : settings.imageSource || "wikimedia"];
+      const startIndex = rotation % selectedSources.length;
+      let lastError;
+      for (let attempt = 0; attempt < selectedSources.length; attempt++) {
+        const source = selectedSources[(startIndex + attempt) % selectedSources.length];
+        try {
+          await imageLoaders[source](requestId, 0);
+          if (requestId !== imageRequestId) return;
+          return;
+        } catch (error) {
+          if (requestId !== imageRequestId) return;
+          lastError = error;
+        }
+      }
+      wallpaper.classList.remove("loading");
+      showToast(lastError?.message || "All selected image sources are unavailable.");
+    }
+
+    function weatherDescription(code) {
+      if (code === 0) return ["Clear sky", "☀"];
+      if ([1, 2].includes(code)) return ["Partly cloudy", "⛅"];
+      if (code === 3) return ["Overcast", "☁"];
+      if ([45, 48].includes(code)) return ["Foggy", "〰"];
+      if ([51, 53, 55, 56, 57].includes(code)) return ["Drizzle", "🌦"];
+      if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return ["Rain", "🌧"];
+      if ([71, 73, 75, 77, 85, 86].includes(code)) return ["Snow", "❄"];
+      if ([95, 96, 99].includes(code)) return ["Thunderstorm", "⛈"];
+      return ["Current conditions", "◌"];
+    }
+
+    function weatherCacheKey(latitude, longitude) {
+      return `daylightWeather-${Number(latitude).toFixed(5)}-${Number(longitude).toFixed(5)}`;
+    }
+
+    function displayWeather(current, location) {
+      const [condition, icon] = weatherDescription(current.weather_code);
+      $("#weatherIcon").textContent = icon;
+      const temperature = document.createElement("span");
+      temperature.className = "temperature";
+      temperature.textContent = `${Math.round(current.temperature_2m)}°`;
+      const detail = document.createElement("span");
+      detail.className = "weather-detail";
+      detail.textContent = `${condition} · feels like ${Math.round(current.apparent_temperature)}°`;
+      $("#weatherStatus").replaceChildren(temperature, " ", detail);
+      $("#weatherLocation").textContent = location;
+    }
+
+    function readCachedWeather(latitude, longitude) {
+      try {
+        const cached = JSON.parse(localStorage.getItem(weatherCacheKey(latitude, longitude)));
+        const current = cached?.current;
+        if (
+          current
+          && Number.isFinite(current.temperature_2m)
+          && Number.isFinite(current.apparent_temperature)
+          && Number.isFinite(current.weather_code)
+          && typeof cached.location === "string"
+        ) {
+          return cached;
+        }
+      } catch {
+        return null;
+      }
+      return null;
+    }
+
+    async function loadWeather() {
+      const { latitude, longitude, label } = settings.weather;
+      const requestId = ++weatherRequestId;
+      const location = label || `${latitude.toFixed(2)}°, ${longitude.toFixed(2)}°`;
+      const cached = readCachedWeather(latitude, longitude);
+      if (cached) {
+        displayWeather(cached.current, location);
+      } else {
+        $("#weatherStatus").textContent = "Getting current conditions…";
+        $("#weatherLocation").textContent = "";
+      }
+      const url = `/api/weather?latitude=${encodeURIComponent(latitude)}&longitude=${encodeURIComponent(longitude)}`;
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 15000);
+      let response;
+      try {
+        response = await fetch(url, { cache: "no-store", signal: controller.signal });
+      } finally {
+        clearTimeout(timeout);
+      }
+      if (!response.ok) throw new Error("Weather service is unavailable.");
+      const data = await response.json();
+      const current = data.current;
+      if (!current) throw new Error("No current weather was returned.");
+      if (requestId !== weatherRequestId) return;
+      displayWeather(current, location);
+      try {
+        localStorage.setItem(weatherCacheKey(latitude, longitude), JSON.stringify({ current, location }));
+      } catch {
+        // Keep displaying live weather when browser storage is unavailable.
+      }
+    }
+
+    async function refreshWeather() {
+      try {
+        await loadWeather();
+      } catch (error) {
+        if (!settings.weather.enabled) return;
+        if (!readCachedWeather(settings.weather.latitude, settings.weather.longitude)) {
+          $("#weatherStatus").textContent = "Weather unavailable right now.";
+        }
+        showToast(error.message || "Could not refresh local weather.");
+      }
+    }
+
+    function renderNews(articles) {
+      const ticker = $("#newsTicker .ticker-track");
+      const makeGroup = () => {
+        const group = document.createElement("div");
+        group.className = "ticker-group";
+        for (const article of articles) {
+          const link = document.createElement("a");
+          link.className = "headline";
+          link.href = article.url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.append(document.createTextNode(article.title));
+          if (newHeadlineUntilRotation.has(article.key)) {
+            const marker = document.createElement("span");
+            marker.className = "new-headline-marker";
+            marker.textContent = "✦ NEW";
+            link.append(marker);
+          }
+          group.append(link);
+        }
+        return group;
+      };
+      ticker.replaceChildren(makeGroup());
+      ticker.firstElementChild.setAttribute("aria-label", "Latest news headlines");
+      const travelDistance = Math.max(
+        0,
+        ticker.firstElementChild.scrollWidth - $("#newsTicker").clientWidth
+      );
+      ticker.style.setProperty("--ticker-travel", `${travelDistance}px`);
+      ticker.style.animation = "none";
+      void ticker.offsetWidth;
+      ticker.style.animation = "";
+    }
+
+    function renderActiveNewsFeed() {
+      const feed = tickerFeeds[activeTickerFeedIndex];
+      if (!feed) return;
+      tickerArticles = feed.articles;
+      $("#newsPanelLabel").textContent = `The latest · ${newsTopicLabels[feed.topic]}`;
+      renderNews(tickerArticles);
+      clearTimeout(tickerRotationTimer);
+      clearTimeout(tickerTransitionTimer);
+      tickerTransitioning = false;
+      $("#newsTicker").classList.remove("is-transitioning");
+      const animationDuration = getComputedStyle($("#newsTicker .ticker-track")).animationDuration.split(",")[0].trim();
+      const durationMatch = animationDuration.match(/^([\d.]+)(ms|s)$/);
+      const animationMilliseconds = durationMatch
+        ? Number(durationMatch[1]) * (durationMatch[2] === "s" ? 1000 : 1)
+        : 0;
+      const animationName = getComputedStyle($("#newsTicker .ticker-track")).animationName;
+      if (animationName === "none" || animationMilliseconds <= 1) {
+        tickerRotationTimer = setTimeout(beginTickerTransition, 12_000);
+      }
+    }
+
+    function beginTickerTransition() {
+      if (tickerTransitioning || !tickerFeeds.length) return;
+      tickerTransitioning = true;
+      clearTimeout(tickerRotationTimer);
+      $("#newsTicker").classList.add("is-transitioning");
+      tickerTransitionTimer = setTimeout(advanceTickerFeed, 500);
+    }
+
+    function advanceTickerFeed() {
+      if (!tickerTransitioning) return;
+      clearTimeout(tickerTransitionTimer);
+      tickerRotations++;
+      for (const [key, expiresAt] of newHeadlineUntilRotation) {
+        if (expiresAt <= tickerRotations) {
+          newHeadlineUntilRotation.delete(key);
+        }
+      }
+      if (pendingTickerFeeds) {
+        const previousKeys = new Set(tickerFeeds.flatMap((feed) => feed.articles.map((article) => article.key)));
+        const currentTopic = tickerFeeds[activeTickerFeedIndex]?.topic;
+        tickerFeeds = pendingTickerFeeds.map((feed) => ({
+          ...feed,
+          articles: feed.articles.map((article) => {
+            const key = `${article.url}\n${article.title}`;
+            if (!previousKeys.has(key)) newHeadlineUntilRotation.set(key, tickerRotations + 5);
+            return { ...article, key };
+          })
+        }));
+        pendingTickerFeeds = null;
+        const currentIndex = tickerFeeds.findIndex((feed) => feed.topic === currentTopic);
+        activeTickerFeedIndex = currentIndex >= 0 ? currentIndex : 0;
+      }
+      if (!pendingTickerFeeds && tickerFeeds.length) {
+        activeTickerFeedIndex = (activeTickerFeedIndex + 1) % tickerFeeds.length;
+      }
+      tickerTransitioning = false;
+      renderActiveNewsFeed();
+    }
+
+    $("#newsTicker .ticker-track").addEventListener("animationend", (event) => {
+      if (event.animationName === "ticker") beginTickerTransition();
+    });
+
+    $("#newsTicker").addEventListener("transitionend", (event) => {
+      if (event.propertyName === "opacity" && tickerTransitioning) advanceTickerFeed();
+    });
+
+    async function loadNews() {
+      const requestId = ++newsRequestId;
+      const languages = settings.newsLanguages;
+      if (languages.length === 0) {
+        if (!tickerArticles.length) {
+          $("#newsTicker .ticker-track").innerHTML = '<span class="news-status">Select at least one headline language.</span>';
+        }
+        return;
+      }
+      if (!tickerArticles.length) {
+        $("#newsTicker .ticker-track").innerHTML = '<span class="news-status">Fetching the latest headlines…</span>';
+      }
+      try {
+        const topics = settings.newsTopics?.length ? settings.newsTopics : ["world"];
+        const url = `/api/news?languages=${encodeURIComponent(languages.join(","))}&topics=${encodeURIComponent(topics.join(","))}`;
+        const response = await fetch(url, { cache: "no-store" });
+        if (!response.ok) throw new Error("News service is unavailable.");
+        const data = await response.json();
+        const feeds = (data.feeds || [])
+          .map((feed) => ({
+            topic: feed.topic,
+            articles: (feed.articles || [])
+              .filter((item) => item.title && item.url)
+              .map((article) => ({ ...article, key: `${article.url}\n${article.title}` }))
+          }))
+          .filter((feed) => newsTopicLabels[feed.topic] && feed.articles.length);
+        if (!feeds.length) throw new Error("No headlines are available right now.");
+        if (requestId !== newsRequestId) return;
+        if (!tickerFeeds.length) {
+          tickerFeeds = feeds;
+          activeTickerFeedIndex = 0;
+          renderActiveNewsFeed();
+          return;
+        }
+        pendingTickerFeeds = feeds;
+      } catch (error) {
+        if (requestId !== newsRequestId) return;
+        if (!tickerArticles.length) {
+          $("#newsTicker .ticker-track").innerHTML = '<span class="news-status">Headlines are unavailable right now.</span>';
+        }
+        showToast(error.message || "Could not load the news ticker.");
+      }
+    }
+
+    function weatherFingerprint(value) {
+      return JSON.stringify(value);
+    }
+
+    async function applySettings(next, initial = false) {
+      const old = settings;
+      settings = next;
+      const refreshRequested = !initial && settingsRefreshId !== null && settingsRefreshId !== next.refreshId;
+      if (refreshRequested) {
+        window.location.reload();
+        return;
+      }
+      if (initial || JSON.stringify(old.imageSources) !== JSON.stringify(next.imageSources)) loadImage();
+      if (
+        initial
+        || JSON.stringify(old.newsLanguages) !== JSON.stringify(next.newsLanguages)
+        || JSON.stringify(old.newsTopics) !== JSON.stringify(next.newsTopics)
+      ) loadNews();
+
+      const oldWeather = weatherFingerprint(old.weather);
+      const nextWeather = weatherFingerprint(next.weather);
+      if (initial || oldWeather !== nextWeather) {
+        weatherRequestId++;
+        if (next.weather.enabled) {
+          refreshWeather();
+        } else {
+          $("#weatherIcon").textContent = "◌";
+          $("#weatherStatus").textContent = "Set a location in wallpaper settings.";
+          $("#weatherLocation").textContent = "";
+        }
+      }
+
+      settingsRefreshId = next.refreshId;
+    }
+
+    async function pollSettings() {
+      if (settingsPolling) return;
+      settingsPolling = true;
+      try {
+        const response = await fetch("/api/settings", { cache: "no-store" });
+        if (!response.ok) throw new Error("Wallpaper settings are unavailable.");
+        await applySettings(await response.json(), settingsRefreshId === null);
+      } catch (error) {
+        if (settingsRefreshId === null) {
+          $("#imageDescription").textContent = "Open /settings.html to configure Daylight.";
+          showToast(error.message || "Could not connect to wallpaper settings.");
+        }
+      } finally {
+        settingsPolling = false;
+      }
+    }
+
+    function refreshWallpaperData() {
+      loadImage();
+      loadNews();
+      if (settings.weather.enabled) refreshWeather();
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
+    pollSettings();
+    setInterval(pollSettings, 2500);
+    setInterval(refreshWallpaperData, 60 * 1000);
+  </script>
+</body>
+</html>
