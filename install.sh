@@ -118,6 +118,8 @@ command -v systemctl >/dev/null 2>&1 || die "systemctl is required."
   || die "The wallpaper server failed its Python syntax check."
 "$PYTHON_BIN" -m py_compile "$PROJECT_DIR/daylight_app.py" \
   || die "The Daylight desktop app failed its Python syntax check."
+"$PYTHON_BIN" -m py_compile "$PROJECT_DIR/setup_settings.py" \
+  || die "The Daylight settings setup script failed its Python syntax check."
 
 saved_port="$("$PYTHON_BIN" - "$SERVER_CONFIG_FILE" <<'PY'
 import json
@@ -198,6 +200,9 @@ finally:
     if temporary_path and os.path.exists(temporary_path):
         os.unlink(temporary_path)
 PY
+
+"$PYTHON_BIN" "$PROJECT_DIR/setup_settings.py" --defaults \
+  || die "Could not prepare Daylight settings."
 
 systemd_quote() {
   "$PYTHON_BIN" - "$1" <<'PY'

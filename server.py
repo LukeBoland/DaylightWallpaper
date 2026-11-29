@@ -65,6 +65,7 @@ NEWS_TOPICS = {
     "world", "technology", "australia", "business", "science", "sports",
     "entertainment", "health", "gaming", "humble_bundle", "free_games",
 }
+SETTINGS_VERSION = 1
 NEWS_TOPIC_LABELS = {
     "world": "World News",
     "technology": "Technology News",
@@ -111,6 +112,7 @@ IMAGE_FEEDS = {
     "xkcd": "https://xkcd.com/info.0.json",
 }
 DEFAULT_SETTINGS = {
+    "settingsVersion": SETTINGS_VERSION,
     "imageSources": ["wikimedia"],
     "newsLanguages": ["English"],
     "newsTopics": ["world"],
@@ -646,15 +648,32 @@ def read_settings():
         return json.loads(json.dumps(DEFAULT_SETTINGS))
     try:
         value = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
-        if isinstance(value, dict) and "imageSources" not in value and "imageSource" in value:
+        return migrate_settings(value)
+    except (OSError, json.JSONDecodeError, ValueError, TypeError) as error:
+        print(f"Could not load Daylight settings; using defaults: {error}", flush=True)
+        return json.loads(json.dumps(DEFAULT_SETTINGS))
+
+
+def migrate_settings(value):
+    if not isinstance(value, dict):
+        raise ValueError("Settings must be a JSON object.")
+    value = dict(value)
+    version = value.get("settingsVersion", 0)
+    if isinstance(version, bool) or not isinstance(version, int) or version < 0:
+        raise ValueError("Settings version is invalid.")
+    if version > SETTINGS_VERSION:
+        raise ValueError(
+            f"Settings version {version} is newer than supported version {SETTINGS_VERSION}."
+        )
+    if version == 0:
+        if "imageSources" not in value and "imageSource" in value:
             old_source = value.pop("imageSource")
             value["imageSources"] = list(IMAGE_SOURCES) if old_source == "rotate" else [old_source]
-        if isinstance(value, dict):
-            value.setdefault("newsTopics", ["world"])
-        validate_settings(value)
-        return value
-    except (OSError, ValueError, TypeError):
-        return json.loads(json.dumps(DEFAULT_SETTINGS))
+        value.setdefault("newsTopics", ["world"])
+    if version < SETTINGS_VERSION:
+        value["settingsVersion"] = SETTINGS_VERSION
+    validate_settings(value)
+    return value
 
 
 def validate_coordinate(value, minimum, maximum, name):
@@ -667,6 +686,9 @@ def validate_coordinate(value, minimum, maximum, name):
 def validate_settings(value):
     if not isinstance(value, dict):
         raise ValueError("Settings must be a JSON object.")
+    version = value.get("settingsVersion")
+    if isinstance(version, bool) or not isinstance(version, int) or version != SETTINGS_VERSION:
+        raise ValueError(f"Settings must use version {SETTINGS_VERSION}.")
     image_sources = value.get("imageSources")
     if (
         not isinstance(image_sources, list)
@@ -1016,6 +1038,7 @@ class WallpaperHandler(SimpleHTTPRequestHandler):
 
     @staticmethod
     def _save(settings):
+        settings["settingsVersion"] = SETTINGS_VERSION
         payload = json.dumps(settings, ensure_ascii=False, indent=2) + "\n"
         temporary_path = None
         try:

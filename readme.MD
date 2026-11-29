@@ -203,10 +203,20 @@ The updater stops the user service, backs up customized settings to
 `${XDG_CONFIG_HOME:-$HOME/.config}/daylight-wallpaper/backups`, and saves
 uncommitted tracked and untracked application changes in a Git stash. It then
 fetches GitHub and replaces the current branch with the fetched version,
-restores the customized settings, and starts the service. Previous commits are
-preserved under `refs/daylight-update-backups/`. If an update fails, the
-updater restores the settings and attempts to start the service. Review the
-reported backup locations before recovering any saved application changes.
+imports and migrates the settings to the current schema version, and starts the
+service. If settings cannot be migrated automatically, the setup script asks
+for the required values while using imported settings as defaults. Run
+`./setup_settings.py --import /path/to/old-settings.json` to retry an import or
+repair settings manually. Previous commits are preserved under
+`refs/daylight-update-backups/`, and local application changes remain in the
+reported Git stash. If an update fails, the updater restores the settings and
+attempts to start the service.
+
+The settings JSON includes a `settingsVersion` field. Older unversioned
+settings are migrated automatically when possible; the original JSON backup is
+kept in the backups directory. If a newer schema adds required settings that
+are absent from the imported file, the setup script prompts for those values
+and uses their defaults as suggestions.
 
 Check service status:
 

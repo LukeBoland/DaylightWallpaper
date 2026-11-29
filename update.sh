@@ -13,6 +13,7 @@ die() {
 
 command -v git >/dev/null 2>&1 || die "git is required."
 command -v systemctl >/dev/null 2>&1 || die "systemctl is required."
+command -v python3 >/dev/null 2>&1 || die "python3 is required."
 git -C "$PROJECT_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1 \
   || die "The application directory is not a Git repository."
 branch="$(git -C "$PROJECT_DIR" branch --show-current)"
@@ -87,10 +88,11 @@ printf 'Replacing application files with the GitHub version...\n'
 git -C "$PROJECT_DIR" reset --hard "$fetched_commit"
 
 if [[ -n "$settings_backup" ]]; then
-  cp -p -- "$settings_backup" "$SETTINGS_FILE"
-  settings_restored=true
-  printf 'Restored customized settings.\n'
+  python3 "$PROJECT_DIR/setup_settings.py" --import "$settings_backup"
+else
+  python3 "$PROJECT_DIR/setup_settings.py" --defaults
 fi
+settings_restored=true
 
 printf 'Starting %s...\n' "$SERVICE_NAME"
 systemctl --user start "$SERVICE_NAME"
