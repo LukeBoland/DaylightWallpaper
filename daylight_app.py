@@ -3,6 +3,7 @@ import json
 import os
 import sys
 import xml.etree.ElementTree as ET
+from html import escape
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -128,6 +129,24 @@ class DaylightWindow(QMainWindow):
         self.topic_checks = self._add_check_group(
             layout, "News feeds", NEWS_TOPICS, columns=3
         )
+        subscriptions = QGroupBox("RSS and Atom subscriptions")
+        subscriptions_layout = QVBoxLayout(subscriptions)
+        subscriptions_layout.addWidget(QLabel(
+            "Subscribe to all selected topics or an individual feed. "
+            "Feeds update automatically about every 15 minutes while Daylight is running."
+        ))
+        self.feed_subscription_links = QLabel()
+        self.feed_subscription_links.setWordWrap(True)
+        self.feed_subscription_links.setOpenExternalLinks(True)
+        self.feed_subscription_links.setTextInteractionFlags(
+            Qt.TextInteractionFlag.TextBrowserInteraction
+        )
+        subscriptions_layout.addWidget(self.feed_subscription_links)
+        layout.addWidget(subscriptions)
+        for check in self.topic_checks.values():
+            check.toggled.connect(self._update_feed_subscription_links)
+        self._update_feed_subscription_links()
+
         self.language_checks = self._add_check_group(
             layout,
             "Headline languages",
@@ -172,6 +191,32 @@ class DaylightWindow(QMainWindow):
         scroll.setWidget(content)
         page_layout.addWidget(scroll)
         self.tabs.addTab(page, "Settings")
+
+    def _update_feed_subscription_links(self):
+        selected_topics = [
+            (key, label)
+            for key, label in NEWS_TOPICS
+            if self.topic_checks[key].isChecked()
+        ]
+        if not selected_topics:
+            self.feed_subscription_links.setText(
+                "Select at least one news feed to show subscription links."
+            )
+            return
+
+        def link(path, label):
+            return f'<a href="{self._api_url(path).toString()}">{label}</a>'
+
+        all_feeds = (
+            f"All selected topics: {link('/feeds/rss.xml', 'RSS')} · "
+            f"{link('/feeds/atom.xml', 'Atom')}"
+        )
+        topic_feeds = "<br>".join(
+            f"{escape(label)}: {link(f'/feeds/{key}.rss', 'RSS')} · "
+            f"{link(f'/feeds/{key}.atom', 'Atom')}"
+            for key, label in selected_topics
+        )
+        self.feed_subscription_links.setText(f"{all_feeds}<br>{topic_feeds}")
 
     def _add_check_group(self, parent_layout, title, choices, columns):
         group = QGroupBox(title)
@@ -258,6 +303,7 @@ class DaylightWindow(QMainWindow):
             self.longitude.clear()
         self.port = int(settings.get("port", self.port))
         self.port_input.setValue(self.port)
+        self._update_feed_subscription_links()
         current_path = self.feed_selector.currentData()
         self.feed_selector.blockSignals(True)
         self.feed_selector.clear()
