@@ -213,18 +213,34 @@
 
     .news-panel { position: relative; display: flex; flex-direction: column; justify-content: flex-start; }
     .ticker-window {
+      position: relative;
       margin-top: 8px;
       overflow: hidden;
-      transition: opacity .4s ease;
+      perspective: 600px;
+      --face-depth: 14px;
     }
 
-    .ticker-window.is-transitioning { opacity: 0; }
+    .ticker-face {
+      backface-visibility: hidden;
+      transform-origin: 50% 50% calc(0px - var(--face-depth));
+    }
+
+    .ticker-face.is-outgoing {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      animation: ticker-roll-out .7s cubic-bezier(.45, 0, .25, 1) forwards;
+    }
+
+    .ticker-face.is-incoming { animation: ticker-roll-in .7s cubic-bezier(.45, 0, .25, 1) forwards; }
 
     .ticker-track {
       display: flex;
       width: max-content;
-      animation: ticker 36s linear 1 forwards;
+      animation: ticker 32s linear 1 forwards;
     }
+
+    .ticker-face.is-outgoing .ticker-track { animation: none; }
 
     .news-panel:hover .ticker-track,
     .news-panel:focus-within .ticker-track { animation-play-state: paused; }
@@ -256,8 +272,18 @@
     .news-status { color: var(--muted); font-size: 18px; }
 
     @keyframes ticker {
-      0%, 11.11% { transform: translateX(0); }
-      88.89%, 100% { transform: translateX(calc(0px - var(--ticker-travel, 0px))); }
+      0%, 6.25% { transform: translateX(0); }
+      93.75%, 100% { transform: translateX(calc(0px - var(--ticker-travel, 0px))); }
+    }
+
+    @keyframes ticker-roll-out {
+      from { transform: rotateX(0deg); filter: brightness(1); }
+      to { transform: rotateX(90deg); filter: brightness(.35); }
+    }
+
+    @keyframes ticker-roll-in {
+      from { transform: rotateX(-90deg); filter: brightness(.35); }
+      to { transform: rotateX(0deg); filter: brightness(1); }
     }
 
     .toast {
@@ -319,8 +345,10 @@
       <div class="panel news-panel">
         <span class="panel-label" id="newsPanelLabel">The latest · Global news</span>
         <div class="ticker-window" id="newsTicker" aria-live="polite">
-          <div class="ticker-track">
-            <span class="news-status">Loading headlines…</span>
+          <div class="ticker-face" id="tickerFace">
+            <div class="ticker-track">
+              <span class="news-status">Loading headlines…</span>
+            </div>
           </div>
         </div>
       </div>
@@ -779,7 +807,6 @@
       clearTimeout(tickerRotationTimer);
       clearTimeout(tickerTransitionTimer);
       tickerTransitioning = false;
-      $("#newsTicker").classList.remove("is-transitioning");
       const animationDuration = getComputedStyle($("#newsTicker .ticker-track")).animationDuration.split(",")[0].trim();
       const durationMatch = animationDuration.match(/^([\d.]+)(ms|s)$/);
       const animationMilliseconds = durationMatch
@@ -795,13 +822,38 @@
       if (tickerTransitioning || !tickerFeeds.length) return;
       tickerTransitioning = true;
       clearTimeout(tickerRotationTimer);
-      $("#newsTicker").classList.add("is-transitioning");
-      tickerTransitionTimer = setTimeout(advanceTickerFeed, 500);
+      const windowEl = $("#newsTicker");
+      const face = $("#tickerFace");
+      const track = face.querySelector(".ticker-track");
+      windowEl.querySelectorAll(".ticker-face.is-outgoing").forEach((el) => el.remove());
+      windowEl.style.setProperty("--face-depth", `${windowEl.clientHeight / 2}px`);
+
+      // Freeze a copy of the current headlines on the outgoing side of the rotating block.
+      const outgoing = document.createElement("div");
+      outgoing.className = "ticker-face is-outgoing";
+      outgoing.setAttribute("aria-hidden", "true");
+      const frozenTrack = track.cloneNode(true);
+      frozenTrack.style.transform = getComputedStyle(track).transform;
+      frozenTrack.querySelectorAll("a").forEach((link) => link.setAttribute("tabindex", "-1"));
+      outgoing.append(frozenTrack);
+      windowEl.append(outgoing);
+
+      advanceTickerFeed();
+
+      face.classList.remove("is-incoming");
+      void face.offsetWidth;
+      face.classList.add("is-incoming");
+      const finish = () => {
+        clearTimeout(tickerTransitionTimer);
+        outgoing.remove();
+        face.classList.remove("is-incoming");
+      };
+      outgoing.addEventListener("animationend", finish, { once: true });
+      tickerTransitionTimer = setTimeout(finish, 1000);
     }
 
     function advanceTickerFeed() {
       if (!tickerTransitioning) return;
-      clearTimeout(tickerTransitionTimer);
       tickerRotations++;
       for (const [key, expiresAt] of newHeadlineUntilRotation) {
         if (expiresAt <= tickerRotations) {
@@ -832,10 +884,6 @@
 
     $("#newsTicker .ticker-track").addEventListener("animationend", (event) => {
       if (event.animationName === "ticker") beginTickerTransition();
-    });
-
-    $("#newsTicker").addEventListener("transitionend", (event) => {
-      if (event.propertyName === "opacity" && tickerTransitioning) advanceTickerFeed();
     });
 
     async function loadNews() {
