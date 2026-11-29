@@ -193,16 +193,20 @@ Coordinates are saved locally and used to request weather.
 
 ## Service management
 
-Update Daylight from its configured Git upstream:
+Update Daylight from the GitHub `origin` remote:
 
 ```bash
 ./update.sh
 ```
 
-The updater requires a clean working tree and a current branch with an upstream.
-It stops the user service, fast-forwards the application to the latest version,
-and starts the service again. If the update fails, it attempts to restart the
-service with the current application version.
+The updater stops the user service, backs up customized settings to
+`${XDG_CONFIG_HOME:-$HOME/.config}/daylight-wallpaper/backups`, and saves
+uncommitted tracked and untracked application changes in a Git stash. It then
+fetches GitHub and replaces the current branch with the fetched version,
+restores the customized settings, and starts the service. Previous commits are
+preserved under `refs/daylight-update-backups/`. If an update fails, the
+updater restores the settings and attempts to start the service. Review the
+reported backup locations before recovering any saved application changes.
 
 Check service status:
 
