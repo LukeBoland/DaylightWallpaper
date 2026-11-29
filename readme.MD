@@ -193,6 +193,17 @@ Coordinates are saved locally and used to request weather.
 
 ## Service management
 
+Update Daylight from its configured Git upstream:
+
+```bash
+./update.sh
+```
+
+The updater requires a clean working tree and a current branch with an upstream.
+It stops the user service, fast-forwards the application to the latest version,
+and starts the service again. If the update fails, it attempts to restart the
+service with the current application version.
+
 Check service status:
 
 ```bash
